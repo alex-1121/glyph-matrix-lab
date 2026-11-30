@@ -5,6 +5,7 @@ import com.sajenko.glyphtoys.models.ActiveGlyphSelection
 import com.sajenko.glyphtoys.models.CustomGlyphImage
 import com.sajenko.glyphtoys.models.DisplayPriority
 import com.sajenko.glyphtoys.toys.ScrollSpeed
+import com.sajenko.glyphtoys.toys.ScrollDirection
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -78,6 +79,57 @@ class GlyphImageRepositoryTest {
         repository.setScrollingText("HI", enabled = true, style = GlyphImageRepository.ScrollingStyleCompact)
 
         assertEquals(GlyphImageRepository.ScrollingStyleCompact, repository.getScrollingTextStyle())
+    }
+
+    @Test
+    fun `scrolling text additional settings have backward compatible defaults`() {
+        assertEquals(emptyList<String>(), repository.getScrollingTextMessages())
+        assertEquals(2_000L, repository.getScrollingTextPauseMs())
+        assertEquals(0, repository.getScrollingTextRepeatCount())
+        assertEquals(ScrollDirection.LEFT, repository.getScrollingTextDirection())
+        assertEquals(false, repository.isScrollingTextHoldCentered())
+    }
+
+    @Test
+    fun `legacy single text migrates as the first playlist entry`() {
+        prefs.edit().putString(GlyphImageRepository.KeyScrollingText, "HELLO").apply()
+
+        assertEquals(listOf("HELLO"), repository.getScrollingTextMessages())
+    }
+
+    @Test
+    fun `scrolling text playlist and new settings round trip`() {
+        repository.setScrollingText(
+            text = "hello",
+            enabled = true,
+            style = GlyphImageRepository.ScrollingStyleMedium,
+            messages = listOf("hello", "world"),
+            pauseMs = 5_000L,
+            repeatCount = 4,
+            direction = ScrollDirection.RIGHT,
+            holdCentered = true,
+        )
+
+        assertEquals(listOf("hello", "world"), repository.getScrollingTextMessages())
+        assertEquals("hello", repository.getScrollingText())
+        assertEquals(GlyphImageRepository.ScrollingStyleMedium, repository.getScrollingTextStyle())
+        assertEquals(5_000L, repository.getScrollingTextPauseMs())
+        assertEquals(4, repository.getScrollingTextRepeatCount())
+        assertEquals(ScrollDirection.RIGHT, repository.getScrollingTextDirection())
+        assertEquals(true, repository.isScrollingTextHoldCentered())
+    }
+
+    @Test
+    fun `pause and repeat settings are clamped to supported ranges`() {
+        repository.setScrollingText(
+            text = "HI",
+            enabled = true,
+            pauseMs = 0L,
+            repeatCount = 100,
+        )
+
+        assertEquals(GlyphImageRepository.MIN_CYCLE_PAUSE_MS, repository.getScrollingTextPauseMs())
+        assertEquals(GlyphImageRepository.MAX_REPEAT_COUNT, repository.getScrollingTextRepeatCount())
     }
 
     @Test

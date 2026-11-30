@@ -57,6 +57,32 @@ class TextScrollerTest {
         assertTrue(scroller.currentFrame().isBlank())
     }
 
+    @Test
+    fun `centered frame holds short text in the middle`() {
+        val centered = TextScroller("I").centeredFrame()!!
+
+        assertTrue(centered.get(6, rowOffset))
+        assertTrue((0 until 13).filter { it != 6 }.none { centered.get(it, rowOffset) })
+    }
+
+    @Test
+    fun `centered frame is unavailable when text is wider than the matrix`() {
+        assertEquals(null, TextScroller("TOO LONG").centeredFrame())
+    }
+
+    @Test
+    fun `rightward text enters from the left edge`() {
+        val scroller = TextScroller("HI", ScrollDirection.RIGHT)
+
+        scroller.nextFrame()
+        val entering = scroller.nextFrame()
+
+        assertTrue((0 until 13).any { row -> entering.get(0, row) })
+        assertTrue((1 until 13).all { col ->
+            (0 until 13).none { row -> entering.get(col, row) }
+        })
+    }
+
     private fun PixelGrid.isBlank(): Boolean =
         (0 until size).all { x -> (0 until size).none { y -> get(x, y) } }
 }

@@ -10,11 +10,18 @@ package com.sajenko.glyphtoys.toys
  *
  * The text is vertically centred on the 13-row display.
  */
-class TextScroller(text: String) : TextFrameScroller {
+class TextScroller(
+    text: String,
+    direction: ScrollDirection = ScrollDirection.LEFT,
+) : TextFrameScroller {
 
     private val bitmap: Array<BooleanArray> = GlyphFont.buildTextBitmap(text)
-    private val bitmapWidth: Int = if (bitmap.isNotEmpty()) bitmap[0].size else 0
-    private val cycle = ScrollCycle(contentWidth = bitmapWidth, displaySize = DISPLAY_SIZE)
+    override val contentWidth: Int = if (bitmap.isNotEmpty()) bitmap[0].size else 0
+    private val cycle = ScrollCycle(
+        contentWidth = contentWidth,
+        displaySize = DISPLAY_SIZE,
+        direction = direction,
+    )
 
     // Vertical offset: centre the 5-row font in the 13-row display
     // Top padding = (13 - 5) / 2 = 4
@@ -30,13 +37,22 @@ class TextScroller(text: String) : TextFrameScroller {
     }
 
     override fun currentFrame(): PixelGrid {
+        return frameAtOffset(cycle.offset)
+    }
+
+    override fun centeredFrame(): PixelGrid? {
+        if (contentWidth > DISPLAY_SIZE) return null
+        val left = (DISPLAY_SIZE - contentWidth) / 2
+        return frameAtOffset(-left)
+    }
+
+    private fun frameAtOffset(offset: Int): PixelGrid {
         val grid = PixelGrid()
-        val offset = cycle.offset
         for (row in 0 until GlyphFont.CHAR_HEIGHT) {
             val displayRow = row + rowOffset
             for (displayCol in 0 until DISPLAY_SIZE) {
                 val bitmapCol = displayCol + offset
-                if (bitmapCol in 0 until bitmapWidth && bitmap[row][bitmapCol]) {
+                if (bitmapCol in 0 until contentWidth && bitmap[row][bitmapCol]) {
                     grid.set(displayCol, displayRow)
                 }
             }

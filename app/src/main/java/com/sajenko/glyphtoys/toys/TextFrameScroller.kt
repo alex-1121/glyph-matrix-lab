@@ -13,8 +13,10 @@ package com.sajenko.glyphtoys.toys
  * The caller decides the tick rate (see [ScrollSpeed.tickDelayMs]).
  */
 interface TextFrameScroller {
+    val contentWidth: Int
     fun nextFrame(): PixelGrid
     fun currentFrame(): PixelGrid
+    fun centeredFrame(): PixelGrid?
     val hasFinishedCycle: Boolean
     fun reset()
 }

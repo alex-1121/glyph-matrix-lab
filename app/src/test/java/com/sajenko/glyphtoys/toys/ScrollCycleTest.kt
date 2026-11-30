@@ -60,4 +60,19 @@ class ScrollCycleTest {
         assertEquals(-13, cycle.offset)
         assertFalse(cycle.hasFinishedCycle)
     }
+
+    @Test
+    fun `rightward cycle starts off the left edge and exits on the right`() {
+        val cycle = ScrollCycle(contentWidth = 5, direction = ScrollDirection.RIGHT)
+
+        assertEquals(5, cycle.offset)
+        repeat(18) { cycle.advance() }
+        assertEquals(-13, cycle.offset)
+        assertFalse(cycle.hasFinishedCycle)
+
+        cycle.advance()
+
+        assertEquals(5, cycle.offset)
+        assertTrue(cycle.hasFinishedCycle)
+    }
 }

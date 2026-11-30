@@ -33,6 +33,7 @@ open class CompositeToyService : GlyphToyBase("CompositeToy") {
     private var scrollingTextProvider: RepositoryScrollingTextProvider? = null
     private var callAnimationStep = 0
     private var scrollTextTickScheduled = false
+    private var scrollPauseScheduled = false
 
     @Volatile
     private var latestRawHeights: IntArray = IntArray(EqualizerProcessor.BAR_COLUMNS.size)
@@ -56,10 +57,30 @@ open class CompositeToyService : GlyphToyBase("CompositeToy") {
         override fun run() {
             scrollTextTickScheduled = false
             val provider = scrollingTextProvider ?: return
-            if (!provider.isScrollingTextActive()) return
+            if (!provider.isScrollingTextActive() ||
+                controller?.currentMode() != DisplayMode.SCROLLING_TEXT
+            ) {
+                syncScrollTextTick()
+                return
+            }
 
             controller?.renderScrollingTextFrame()
-            scheduleScrollTextTick()
+            if (!provider.isScrollingTextActive()) {
+                renderCurrentState(force = true)
+            }
+            syncScrollTextTick()
+        }
+    }
+
+    private val scrollPauseRunnable = object : Runnable {
+        override fun run() {
+            scrollPauseScheduled = false
+            val provider = scrollingTextProvider ?: return
+            if (!provider.isCyclePauseActive()) return
+
+            provider.resumeAfterCyclePause()
+            renderCurrentState(force = true)
+            syncScrollTextTick()
         }
     }
 
@@ -89,10 +110,10 @@ open class CompositeToyService : GlyphToyBase("CompositeToy") {
     private val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (shouldRefreshCustomGlyphForKey(key)) {
             handler.post {
+                cancelScrollTextTick()
+                cancelScrollPauseTick()
                 customGlyphProvider?.refresh()
                 scrollingTextProvider?.refresh()
-                val isScrolling = scrollingTextProvider?.isScrollingTextActive() == true
-                if (isScrolling) scheduleScrollTextTick() else cancelScrollTextTick()
                 renderCurrentState(force = true)
             }
         }
@@ -231,14 +252,12 @@ open class CompositeToyService : GlyphToyBase("CompositeToy") {
             renderCurrentState(force = true)
         }
         scheduleNextMinuteTick()
-        if (nextScrollingTextProvider.isScrollingTextActive()) {
-            scheduleScrollTextTick()
-        }
     }
 
     override fun onServiceDisconnected(context: Context) {
         handler.removeCallbacks(minuteTickRunnable)
         cancelScrollTextTick()
+        cancelScrollPauseTick()
         if (::repository.isInitialized) {
             repository.unregisterChangeListener(prefListener)
         }
@@ -277,6 +296,7 @@ open class CompositeToyService : GlyphToyBase("CompositeToy") {
                 currentController.renderEqualizer(currentInputHeights(), smooth = true)
             }
         }
+        syncScrollTextTick()
     }
 
     private fun scheduleNextMinuteTick() {
@@ -331,7 +351,12 @@ open class CompositeToyService : GlyphToyBase("CompositeToy") {
             key == GlyphImageRepository.KeyScrollingText ||
             key == GlyphImageRepository.KeyScrollingTextEnabled ||
             key == GlyphImageRepository.KeyScrollingTextSpeed ||
-            key == GlyphImageRepository.KeyScrollingTextStyle
+            key == GlyphImageRepository.KeyScrollingTextStyle ||
+            key == GlyphImageRepository.KeyScrollingTextMessages ||
+            key == GlyphImageRepository.KeyScrollingTextPauseMs ||
+            key == GlyphImageRepository.KeyScrollingTextRepeatCount ||
+            key == GlyphImageRepository.KeyScrollingTextDirection ||
+            key == GlyphImageRepository.KeyScrollingTextHoldCentered
         ) {
             return true
         }
@@ -431,6 +456,36 @@ open class CompositeToyService : GlyphToyBase("CompositeToy") {
     private fun cancelScrollTextTick() {
         handler.removeCallbacks(scrollTextTickRunnable)
         scrollTextTickScheduled = false
+    }
+
+    private fun scheduleScrollPauseTick() {
+        if (scrollPauseScheduled) return
+        val delay = scrollingTextProvider?.getCyclePauseDelayMs() ?: return
+        scrollPauseScheduled = true
+        handler.postDelayed(scrollPauseRunnable, delay)
+    }
+
+    private fun cancelScrollPauseTick() {
+        handler.removeCallbacks(scrollPauseRunnable)
+        scrollPauseScheduled = false
+    }
+
+    private fun syncScrollTextTick() {
+        val provider = scrollingTextProvider ?: return
+        if (provider.isCyclePauseActive() && provider.hasPendingCycle()) {
+            cancelScrollTextTick()
+            scheduleScrollPauseTick()
+            return
+        }
+
+        cancelScrollPauseTick()
+        if (provider.isScrollingTextActive() &&
+            controller?.currentMode() == DisplayMode.SCROLLING_TEXT
+        ) {
+            scheduleScrollTextTick()
+        } else {
+            cancelScrollTextTick()
+        }
     }
 
     private fun scheduleStartupHealthCheck(startedAt: Long) {

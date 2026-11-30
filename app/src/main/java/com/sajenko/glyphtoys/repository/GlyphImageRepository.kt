@@ -5,6 +5,7 @@ import androidx.core.content.edit
 import com.sajenko.glyphtoys.models.ActiveGlyphSelection
 import com.sajenko.glyphtoys.models.CustomGlyphImage
 import com.sajenko.glyphtoys.models.DisplayPriority
+import com.sajenko.glyphtoys.toys.ScrollDirection
 import com.sajenko.glyphtoys.toys.ScrollSpeed
 import com.sajenko.glyphtoys.serialization.GlyphImageSerializer
 
@@ -140,6 +141,16 @@ class GlyphImageRepository(private val prefs: SharedPreferences) {
         return prefs.getString(KeyScrollingText, null)
     }
 
+    fun getScrollingTextMessages(): List<String> {
+        val savedMessages = prefs.getString(KeyScrollingTextMessages, null)
+            ?.split('\n')
+            ?.map(String::trim)
+            ?.filter(String::isNotEmpty)
+            .orEmpty()
+        if (savedMessages.isNotEmpty()) return savedMessages
+        return getScrollingText()?.trim()?.takeIf(String::isNotEmpty)?.let(::listOf).orEmpty()
+    }
+
     fun isScrollingTextEnabled(): Boolean {
         return prefs.getBoolean(KeyScrollingTextEnabled, false)
     }
@@ -150,7 +161,32 @@ class GlyphImageRepository(private val prefs: SharedPreferences) {
     }
 
     fun getScrollingTextStyle(): String {
-        return prefs.getString(KeyScrollingTextStyle, ScrollingStyleLarge) ?: ScrollingStyleLarge
+        return when (prefs.getString(KeyScrollingTextStyle, ScrollingStyleLarge)) {
+            ScrollingStyleCompact -> ScrollingStyleCompact
+            ScrollingStyleMedium -> ScrollingStyleMedium
+            else -> ScrollingStyleLarge
+        }
+    }
+
+    fun getScrollingTextPauseMs(): Long {
+        return prefs.getLong(KeyScrollingTextPauseMs, DEFAULT_CYCLE_PAUSE_MS)
+            .coerceIn(MIN_CYCLE_PAUSE_MS, MAX_CYCLE_PAUSE_MS)
+    }
+
+    fun getScrollingTextRepeatCount(): Int {
+        return prefs.getInt(KeyScrollingTextRepeatCount, DEFAULT_REPEAT_COUNT)
+            .coerceIn(MIN_REPEAT_COUNT, MAX_REPEAT_COUNT)
+    }
+
+    fun getScrollingTextDirection(): ScrollDirection {
+        return when (prefs.getString(KeyScrollingTextDirection, ScrollDirection.LEFT.name)) {
+            ScrollDirection.RIGHT.name -> ScrollDirection.RIGHT
+            else -> ScrollDirection.LEFT
+        }
+    }
+
+    fun isScrollingTextHoldCentered(): Boolean {
+        return prefs.getBoolean(KeyScrollingTextHoldCentered, false)
     }
 
     fun setScrollingText(
@@ -158,18 +194,31 @@ class GlyphImageRepository(private val prefs: SharedPreferences) {
         enabled: Boolean,
         speed: Int = ScrollSpeed.DEFAULT_PX_PER_SEC,
         style: String = ScrollingStyleLarge,
+        messages: List<String> = listOf(text),
+        pauseMs: Long = DEFAULT_CYCLE_PAUSE_MS,
+        repeatCount: Int = DEFAULT_REPEAT_COUNT,
+        direction: ScrollDirection = ScrollDirection.LEFT,
+        holdCentered: Boolean = false,
     ) {
+        val normalizedMessages = messages.map(String::trim).filter(String::isNotEmpty)
+        val normalizedText = normalizedMessages.firstOrNull() ?: text.trim()
         prefs.edit(commit = true) {
-            putString(KeyScrollingText, text)
+            putString(KeyScrollingText, normalizedText)
+            putString(KeyScrollingTextMessages, normalizedMessages.joinToString("\n"))
             putBoolean(KeyScrollingTextEnabled, enabled)
             putInt(KeyScrollingTextSpeed, speed)
             putString(KeyScrollingTextStyle, style)
+            putLong(KeyScrollingTextPauseMs, pauseMs.coerceIn(MIN_CYCLE_PAUSE_MS, MAX_CYCLE_PAUSE_MS))
+            putInt(KeyScrollingTextRepeatCount, repeatCount.coerceIn(MIN_REPEAT_COUNT, MAX_REPEAT_COUNT))
+            putString(KeyScrollingTextDirection, direction.name)
+            putBoolean(KeyScrollingTextHoldCentered, holdCentered)
         }
     }
 
     fun clearScrollingText() {
         prefs.edit(commit = true) {
             remove(KeyScrollingText)
+            remove(KeyScrollingTextMessages)
             putBoolean(KeyScrollingTextEnabled, false)
         }
     }
@@ -201,8 +250,20 @@ class GlyphImageRepository(private val prefs: SharedPreferences) {
         // px/s; a new key so values from the old 1-10 scale are ignored
         const val KeyScrollingTextSpeed = "scrolling_text_speed_px_s"
         const val KeyScrollingTextStyle = "scrolling_text_style"
+        const val KeyScrollingTextMessages = "scrolling_text_messages"
+        const val KeyScrollingTextPauseMs = "scrolling_text_pause_ms"
+        const val KeyScrollingTextRepeatCount = "scrolling_text_repeat_count"
+        const val KeyScrollingTextDirection = "scrolling_text_direction"
+        const val KeyScrollingTextHoldCentered = "scrolling_text_hold_centered"
         const val ScrollingStyleLarge = "LARGE"
+        const val ScrollingStyleMedium = "MEDIUM"
         const val ScrollingStyleCompact = "COMPACT"
+        const val MIN_CYCLE_PAUSE_MS = 1_000L
+        const val MAX_CYCLE_PAUSE_MS = 30_000L
+        const val DEFAULT_CYCLE_PAUSE_MS = 2_000L
+        const val DEFAULT_REPEAT_COUNT = 0
+        const val MIN_REPEAT_COUNT = 0
+        const val MAX_REPEAT_COUNT = 20
         private const val MissingTimestamp = -1L
 
         fun imageNameKey(id: String): String = "image_${id}_name"

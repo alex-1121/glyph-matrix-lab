@@ -23,9 +23,11 @@ import com.nothinglondon.text.ViewPort
 class NTypeTextScroller private constructor(
     private val text: Text,
     private val window: TextWindow,
+    private val direction: ScrollDirection,
 ) : TextFrameScroller {
 
-    private val cycle = ScrollCycle(contentWidth = text.measuredWidth)
+    override val contentWidth: Int = text.measuredWidth
+    private val cycle = ScrollCycle(contentWidth = contentWidth, direction = direction)
 
     override val hasFinishedCycle: Boolean get() = cycle.hasFinishedCycle
 
@@ -40,17 +42,27 @@ class NTypeTextScroller private constructor(
         return gridFromViewPortData(window.getViewPortData())
     }
 
+    override fun centeredFrame(): PixelGrid? {
+        if (contentWidth > PixelGrid().size) return null
+        val left = (PixelGrid().size - contentWidth) / 2
+        window.drawText(text.copy(position = left))
+        return gridFromViewPortData(window.getViewPortData())
+    }
+
     override fun reset() = cycle.reset()
 
     companion object {
         private const val TAG = "NTypeTextScroller"
         private const val FONT_NAME = "NType82-Regular"
-        private const val FONT_SIZE = 16f
         private const val LETTER_SPACING = 0f
         private const val MAX_PIXEL_VALUE = 2047
 
         /** Returns a scroller, or `null` if NType can't render [text] on this device. */
-        fun createOrNull(text: String): TextFrameScroller? = try {
+        fun createOrNull(
+            text: String,
+            fontSize: Float = 16f,
+            direction: ScrollDirection = ScrollDirection.LEFT,
+        ): TextFrameScroller? = try {
             if (text.isBlank() || !GlyphMatrixNTypeUtils.isNTypeSupport(text)) {
                 Log.w(TAG, "NType does not support text; falling back")
                 null
@@ -60,11 +72,11 @@ class NTypeTextScroller private constructor(
                 val font = Font(
                     FONT_NAME,
                     Typeface.create(FONT_NAME, Typeface.NORMAL),
-                    FONT_SIZE,
+                    fontSize,
                     defaults.copy(letterSpacing = LETTER_SPACING),
                 )
                 val window = TextWindow(size, size, MAX_PIXEL_VALUE, ViewPort(0, 0, size, size))
-                NTypeTextScroller(Text(text, TextDirection.LEFT_TO_RIGHT, font, 0), window)
+                NTypeTextScroller(Text(text, TextDirection.LEFT_TO_RIGHT, font, 0), window, direction)
             }
         } catch (e: Throwable) {
             Log.w(TAG, "NType scroller unavailable; falling back", e)
