@@ -4,30 +4,39 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 object NTypeFontLayout {
-    fun fitSizeToHeight(
+    fun fitSizeToBaseline(
         requestedSize: Float,
         ascent: Float,
         descent: Float,
-        maxHeight: Int,
+        baseline: Int,
+        viewHeight: Int,
+        maxTextHeight: Int = viewHeight,
+        padding: Int = 1,
     ): Float {
         require(requestedSize > 0f)
-        require(maxHeight > 0)
+        require(baseline in 1 until viewHeight)
+        require(maxTextHeight > 0)
+        require(padding >= 0)
+        val availableAscent = baseline - padding
+        val availableDescent = viewHeight - padding - baseline
+        require(availableAscent > 0 && availableDescent > 0)
+        val ascentScale = availableAscent / abs(ascent)
+        val descentScale = if (descent > 0f) availableDescent / descent else 1f
         val lineHeight = descent - ascent
-        if (lineHeight <= maxHeight) return requestedSize
-        return requestedSize * maxHeight / lineHeight
+        val lineHeightScale = if (lineHeight > maxTextHeight) maxTextHeight / lineHeight else 1f
+        return requestedSize * minOf(1f, ascentScale, descentScale, lineHeightScale)
     }
 
-    fun centeredYOffset(viewHeight: Int, ascent: Float, descent: Float): Int {
+    fun baselineYOffset(viewHeight: Int, baseline: Int, ascent: Float, descent: Float): Int {
         require(viewHeight > 0)
+        require(baseline in 1 until viewHeight)
         val fontHeight = abs(ascent)
-        val centeredBaseline = (viewHeight + fontHeight) / 2f
-        val baselineBeforeOffset = if (centeredBaseline + descent >= viewHeight) {
+        val initialBaseline = (viewHeight + fontHeight) / 2f
+        val baselineBeforeOffset = if (initialBaseline + descent >= viewHeight) {
             viewHeight - descent
         } else {
-            centeredBaseline
+            initialBaseline
         }
-        val centeredBaselineTarget =
-            (viewHeight - (descent - ascent)) / 2f - ascent
-        return (centeredBaselineTarget - baselineBeforeOffset).roundToInt()
+        return (baseline - baselineBeforeOffset).roundToInt()
     }
 }

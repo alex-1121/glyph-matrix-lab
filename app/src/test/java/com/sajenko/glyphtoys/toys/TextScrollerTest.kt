@@ -9,7 +9,7 @@ class TextScrollerTest {
     private val text = "HI"
     private val bitmap = GlyphFont.buildTextBitmap(text)
     private val width = bitmap[0].size
-    private val rowOffset = (13 - 5) / 2
+    private val rowOffset = TextScroller.BASELINE_ROW - GlyphFont.BASELINE_ROW + 1
 
     @Test
     fun `first frame is blank`() {
@@ -23,7 +23,7 @@ class TextScrollerTest {
         val second = scroller.nextFrame()
 
         for (row in 0 until GlyphFont.CHAR_HEIGHT) {
-            assertEquals("row $row", bitmap[row][0], second.get(12, row + rowOffset))
+            assertEquals("row $row", bitmap[row][0], second.get(12, row + rowOffset - 1))
         }
         for (col in 0 until 12) {
             for (row in 0 until 13) assertFalse("col $col row $row", second.get(col, row))
@@ -71,7 +71,7 @@ class TextScrollerTest {
     }
 
     @Test
-    fun `lowercase descenders and punctuation are centered by visible pixel bounds`() {
+    fun `lowercase descenders and punctuation share a baseline without clipping`() {
         listOf("y", "g", "j").forEach { value ->
             val frame = TextScroller(value).centeredFrame()!!
             val litRows = (0 until frame.size).filter { row ->
@@ -79,15 +79,29 @@ class TextScrollerTest {
             }
 
             assertTrue("$value should have visible pixels", litRows.isNotEmpty())
-            assertTrue("$value should be vertically centered", (litRows.first() + litRows.last()) / 2f in 5.5f..6.5f)
-            assertTrue("$value descender should reach the lower glyph row", litRows.last() >= 8)
+            assertEquals("$value should share the lowercase baseline", TextScroller.BASELINE_ROW, litRows.last() - 1)
+            assertTrue("$value descender should remain below the baseline", litRows.last() > TextScroller.BASELINE_ROW)
             assertTrue("$value should remain within the display", litRows.last() < frame.size)
         }
 
         val commaFrame = TextScroller("y,g").centeredFrame()!!
-        assertTrue("comma descender should be visible", (8 until commaFrame.size).any { row ->
+        assertTrue("comma descender should be visible", (TextScroller.BASELINE_ROW + 1 until commaFrame.size).any { row ->
             (0 until commaFrame.size).any { col -> commaFrame.get(col, row) }
         })
+    }
+
+    @Test
+    fun `uppercase and lowercase non-descenders share the same baseline`() {
+        fun lastLitRow(text: String): Int {
+            val frame = TextScroller(text).centeredFrame()!!
+            return (0 until frame.size).last { row ->
+                (0 until frame.size).any { col -> frame.get(col, row) }
+            }
+        }
+
+        assertEquals(TextScroller.BASELINE_ROW, lastLitRow("A"))
+        assertEquals(TextScroller.BASELINE_ROW, lastLitRow("a"))
+        assertEquals(TextScroller.BASELINE_ROW + 1, lastLitRow("y"))
     }
 
     @Test

@@ -78,16 +78,20 @@ class NTypeTextScroller private constructor(
                     textSize = fontSize
                 }
                 val initialMetrics = metricsPaint.fontMetrics
-                val fittedFontSize = NTypeFontLayout.fitSizeToHeight(
+                val fittedFontSize = NTypeFontLayout.fitSizeToBaseline(
                     requestedSize = fontSize,
                     ascent = initialMetrics.ascent,
                     descent = initialMetrics.descent,
-                    maxHeight = minOf(maxTextHeight, size - FONT_VERTICAL_PADDING_PX * 2),
+                    baseline = TextScroller.BASELINE_ROW,
+                    viewHeight = size,
+                    maxTextHeight = maxTextHeight,
+                    padding = FONT_VERTICAL_PADDING_PX,
                 )
                 metricsPaint.textSize = fittedFontSize
                 val fittedMetrics = metricsPaint.fontMetrics
-                val verticalOffset = NTypeFontLayout.centeredYOffset(
+                val verticalOffset = NTypeFontLayout.baselineYOffset(
                     viewHeight = size,
+                    baseline = TextScroller.BASELINE_ROW,
                     ascent = fittedMetrics.ascent,
                     descent = fittedMetrics.descent,
                 )
@@ -107,24 +111,14 @@ class NTypeTextScroller private constructor(
         }
 
         /**
-         * Hardware scale of `setMatrixFrame(int[])`: a white bitmap pixel at object
-         * brightness 255 becomes 4095. NType text tops out at [MAX_PIXEL_VALUE] (2047),
-         * i.e. about half brightness, and must keep that ratio to look the same.
-         */
-        private const val MATRIX_FULL_SCALE = 4095
-
-        /**
-         * Converts a row-major SDK frame (values 0..[MAX_PIXEL_VALUE], anti-aliased) into a
-         * [PixelGrid] on the same absolute scale, so 2047 maps to about half of
-         * [PixelGrid.MAX_BRIGHTNESS]. Any non-zero value stays lit.
+         * Converts a row-major SDK frame into binary pixels. The SDK antialiases edges,
+         * but every nonzero text pixel is rendered at full [PixelGrid.MAX_BRIGHTNESS].
          */
         fun gridFromViewPortData(data: IntArray, size: Int = PixelGrid().size): PixelGrid {
             val grid = PixelGrid(size)
             for (i in 0 until minOf(data.size, size * size)) {
-                val v = data[i].coerceIn(0, MATRIX_FULL_SCALE)
-                if (v > 0) {
-                    val level = (v * PixelGrid.MAX_BRIGHTNESS + MATRIX_FULL_SCALE / 2) / MATRIX_FULL_SCALE
-                    grid.setBrightness(i % size, i / size, level.coerceAtLeast(1))
+                if (data[i] > 0) {
+                    grid.set(i % size, i / size)
                 }
             }
             return grid

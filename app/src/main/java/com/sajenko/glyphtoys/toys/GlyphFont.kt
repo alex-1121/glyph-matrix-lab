@@ -11,6 +11,7 @@ package com.sajenko.glyphtoys.toys
 object GlyphFont {
 
     const val CHAR_HEIGHT = 7
+    const val BASELINE_ROW = 5
     private const val CHAR_SPACING = 1 // blank columns between chars
 
     /**
@@ -54,7 +55,7 @@ object GlyphFont {
         val offset = when {
             char == ',' -> 2
             char in LOWERCASE -> 1
-            else -> 0
+            else -> 1
         }
         return Array(CHAR_HEIGHT) { row ->
             BooleanArray(width) { col ->
