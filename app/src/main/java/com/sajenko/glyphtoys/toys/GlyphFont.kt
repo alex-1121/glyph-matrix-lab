@@ -4,12 +4,13 @@ package com.sajenko.glyphtoys.toys
  * Pixel font for scrolling text on the 13x13 Glyph Matrix.
  *
  * Each character is represented as a list of row-strings using '#' for a lit pixel.
- * Characters are 5 rows tall. Width varies per character; lowercase forms are distinct.
+ * The line box is 7 rows tall, with lowercase glyphs sharing a baseline and descenders.
+ * Width varies per character; lowercase forms are distinct.
  * A 1-column gap is automatically inserted between characters.
  */
 object GlyphFont {
 
-    const val CHAR_HEIGHT = 5
+    const val CHAR_HEIGHT = 7
     private const val CHAR_SPACING = 1 // blank columns between chars
 
     /**
@@ -22,18 +23,17 @@ object GlyphFont {
             return Array(CHAR_HEIGHT) { BooleanArray(13) }
         }
 
-        val charBitmaps = text.map { fontFor(it) }
-        val totalWidth = charBitmaps.sumOf { it[0].length } + (charBitmaps.size - 1) * CHAR_SPACING
+        val charBitmaps = text.map(::normalizedGlyph)
+        val totalWidth = charBitmaps.sumOf { glyph -> glyph[0].size } + (charBitmaps.size - 1) * CHAR_SPACING
 
         val bitmap = Array(CHAR_HEIGHT) { BooleanArray(totalWidth) }
 
         var xCursor = 0
-        for ((charIndex, rows) in charBitmaps.withIndex()) {
-            val charWidth = rows[0].length
-            for (row in rows.indices) {
-                val pattern = rows[row]
-                for (col in pattern.indices) {
-                    bitmap[row][xCursor + col] = (pattern[col] == '#')
+        for ((charIndex, glyph) in charBitmaps.withIndex()) {
+            val charWidth = glyph[0].size
+            for (row in glyph.indices) {
+                for (col in glyph[row].indices) {
+                    bitmap[row][xCursor + col] = glyph[row][col]
                 }
             }
             xCursor += charWidth
@@ -47,12 +47,36 @@ object GlyphFont {
     /** True if [char] has a glyph. Unsupported characters render as a space. */
     fun isSupported(char: Char): Boolean = char in FONT
 
-    private fun fontFor(char: Char): Array<String> {
-        return FONT[char] ?: FONT[' ']!!
+    private fun normalizedGlyph(char: Char): Array<BooleanArray> {
+        val rows = FONT[char] ?: FONT[' ']!!
+        val width = rows.first().length
+        require(rows.all { it.length == width }) { "Glyph '$char' rows must have consistent widths" }
+        val offset = when {
+            char == ',' -> 2
+            char in LOWERCASE -> 1
+            else -> 0
+        }
+        return Array(CHAR_HEIGHT) { row ->
+            BooleanArray(width) { col ->
+                val sourceRow = row - offset
+                sourceRow in rows.indices && rows[sourceRow][col] == '#'
+            }
+        }.also { glyph ->
+            when (char) {
+                'g' -> glyph[6][1] = true
+                'j' -> glyph[6][1] = true
+                'p' -> glyph[6][0] = true
+                'q' -> glyph[6][2] = true
+                'y' -> glyph[6][1] = true
+                ',' -> glyph[6][0] = true
+            }
+        }
     }
 
+    private val LOWERCASE = ('a'..'z').toSet()
+
     // ---------------------------------------------------------------------------
-    // Font definitions — 5 rows tall, variable width, '#' = lit pixel
+    // Base glyph definitions — 5 rows tall, variable width, '#' = lit pixel.
     // ---------------------------------------------------------------------------
     private val FONT: Map<Char, Array<String>> = mapOf(
         ' ' to arrayOf(

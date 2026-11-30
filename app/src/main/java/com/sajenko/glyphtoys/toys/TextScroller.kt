@@ -1,7 +1,7 @@
 package com.sajenko.glyphtoys.toys
 
 /**
- * "Compact" scrolling text: the 5-row [GlyphFont], on/off pixels only.
+ * "Compact" scrolling text: the seven-row [GlyphFont], on/off pixels only.
  *
  * The text is rendered into a wide bitmap that can be wider than 13 columns.
  * Each call to [nextFrame] returns the current 13x13 window into that bitmap and

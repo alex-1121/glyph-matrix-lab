@@ -13,6 +13,7 @@ class GlyphDisplayAdapter(
 ) : FrameSink {
     override fun display(grid: PixelGrid) {
         val bitmap = Bitmap.createBitmap(grid.size, grid.size, Bitmap.Config.ARGB_8888)
+        bitmap.eraseColor(Color.BLACK)
         for (y in 0 until grid.size) {
             for (x in 0 until grid.size) {
                 val level = grid.brightness(x, y)

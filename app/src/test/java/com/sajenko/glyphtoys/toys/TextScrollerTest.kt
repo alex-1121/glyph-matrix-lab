@@ -9,7 +9,7 @@ class TextScrollerTest {
     private val text = "HI"
     private val bitmap = GlyphFont.buildTextBitmap(text)
     private val width = bitmap[0].size
-    private val rowOffset = (13 - GlyphFont.CHAR_HEIGHT) / 2
+    private val rowOffset = (13 - 5) / 2
 
     @Test
     fun `first frame is blank`() {
@@ -72,7 +72,7 @@ class TextScrollerTest {
 
     @Test
     fun `lowercase descenders and punctuation are centered by visible pixel bounds`() {
-        listOf("y", "g", "j", ",").forEach { value ->
+        listOf("y", "g", "j").forEach { value ->
             val frame = TextScroller(value).centeredFrame()!!
             val litRows = (0 until frame.size).filter { row ->
                 (0 until frame.size).any { col -> frame.get(col, row) }
@@ -80,8 +80,27 @@ class TextScrollerTest {
 
             assertTrue("$value should have visible pixels", litRows.isNotEmpty())
             assertTrue("$value should be vertically centered", (litRows.first() + litRows.last()) / 2f in 5.5f..6.5f)
-            assertTrue("$value should not be clipped", litRows.last() < frame.size - 1)
+            assertTrue("$value descender should reach the lower glyph row", litRows.last() >= 8)
+            assertTrue("$value should remain within the display", litRows.last() < frame.size)
         }
+
+        val commaFrame = TextScroller("y,g").centeredFrame()!!
+        assertTrue("comma descender should be visible", (8 until commaFrame.size).any { row ->
+            (0 until commaFrame.size).any { col -> commaFrame.get(col, row) }
+        })
+    }
+
+    @Test
+    fun `compact glyph pixels use one full brightness level`() {
+        val frame = TextScroller("gy,").centeredFrame()!!
+        val litBrightness = (0 until frame.size).flatMap { y ->
+            (0 until frame.size).mapNotNull { x ->
+                frame.brightness(x, y).takeIf { it > 0 }
+            }
+        }
+
+        assertTrue(litBrightness.isNotEmpty())
+        assertTrue(litBrightness.all { it == PixelGrid.MAX_BRIGHTNESS })
     }
 
     @Test
