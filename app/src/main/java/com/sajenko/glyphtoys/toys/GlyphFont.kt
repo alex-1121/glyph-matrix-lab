@@ -4,7 +4,7 @@ package com.sajenko.glyphtoys.toys
  * Pixel font for scrolling text on the 13x13 Glyph Matrix.
  *
  * Each character is represented as a list of row-strings using '#' for a lit pixel.
- * Characters are 5 rows tall. Width varies per character.
+ * Characters are 5 rows tall. Width varies per character; lowercase forms are distinct.
  * A 1-column gap is automatically inserted between characters.
  */
 object GlyphFont {
@@ -17,13 +17,12 @@ object GlyphFont {
      * This is what TextScroller uses to produce 13x13 PixelGrid windows.
      */
     fun buildTextBitmap(text: String): Array<BooleanArray> {
-        val upper = text.uppercase()
-        if (upper.isEmpty()) {
+        if (text.isEmpty()) {
             // Return blank strip 13 wide (one full display width of blank)
             return Array(CHAR_HEIGHT) { BooleanArray(13) }
         }
 
-        val charBitmaps = upper.map { fontFor(it) }
+        val charBitmaps = text.map { fontFor(it) }
         val totalWidth = charBitmaps.sumOf { it[0].length } + (charBitmaps.size - 1) * CHAR_SPACING
 
         val bitmap = Array(CHAR_HEIGHT) { BooleanArray(totalWidth) }
@@ -245,6 +244,188 @@ object GlyphFont {
             "#..",
             "###",
         ),
+        'a' to arrayOf(
+            "... ",
+            ".##.",
+            "...#",
+            ".###",
+            "#..#",
+        ),
+        'b' to arrayOf(
+            "#..",
+            "#..",
+            "##.",
+            "#.#",
+            "##.",
+        ),
+        'c' to arrayOf(
+            "...",
+            ".##",
+            "#..",
+            "#..",
+            ".##",
+        ),
+        'd' to arrayOf(
+            "..#",
+            "..#",
+            ".##",
+            "#.#",
+            ".##",
+        ),
+        'e' to arrayOf(
+            "...",
+            ".#.",
+            "#.#",
+            "##.",
+            ".##",
+        ),
+        'f' to arrayOf(
+            ".##",
+            "#..",
+            "##.",
+            "#..",
+            "#..",
+        ),
+        'g' to arrayOf(
+            "...",
+            ".##",
+            "#.#",
+            ".##",
+            "..#",
+        ),
+        'h' to arrayOf(
+            "#..",
+            "#..",
+            "##.",
+            "#.#",
+            "#.#",
+        ),
+        'i' to arrayOf(
+            "#",
+            ".",
+            "#",
+            "#",
+            "#",
+        ),
+        'j' to arrayOf(
+            "..#",
+            "...",
+            "..#",
+            "#.#",
+            ".#.",
+        ),
+        'k' to arrayOf(
+            "#..",
+            "#.#",
+            "##.",
+            "#.#",
+            "#.#",
+        ),
+        'l' to arrayOf(
+            "#",
+            "#",
+            "#",
+            "#",
+            "#",
+        ),
+        'm' to arrayOf(
+            ".....",
+            "##.##",
+            "#.#.#",
+            "#.#.#",
+            "#.#.#",
+        ),
+        'n' to arrayOf(
+            "...",
+            "##.",
+            "#.#",
+            "#.#",
+            "#.#",
+        ),
+        'o' to arrayOf(
+            "...",
+            ".#.",
+            "#.#",
+            "#.#",
+            ".#.",
+        ),
+        'p' to arrayOf(
+            "...",
+            "##.",
+            "#.#",
+            "##.",
+            "#..",
+        ),
+        'q' to arrayOf(
+            "...",
+            ".##",
+            "#.#",
+            ".##",
+            "..#",
+        ),
+        'r' to arrayOf(
+            "...",
+            "#.#",
+            "##.",
+            "#..",
+            "#..",
+        ),
+        's' to arrayOf(
+            "...",
+            ".##",
+            "#..",
+            ".#.",
+            "##.",
+        ),
+        't' to arrayOf(
+            "#..",
+            "##.",
+            "#..",
+            "#..",
+            ".##",
+        ),
+        'u' to arrayOf(
+            "...",
+            "#.#",
+            "#.#",
+            "#.#",
+            ".##",
+        ),
+        'v' to arrayOf(
+            "...",
+            "#.#",
+            "#.#",
+            "#.#",
+            ".#.",
+        ),
+        'w' to arrayOf(
+            ".....",
+            "#...#",
+            "#.#.#",
+            "#.#.#",
+            ".#.#.",
+        ),
+        'x' to arrayOf(
+            "...",
+            "#.#",
+            ".#.",
+            ".#.",
+            "#.#",
+        ),
+        'y' to arrayOf(
+            "...",
+            "#.#",
+            "#.#",
+            ".##",
+            "..#",
+        ),
+        'z' to arrayOf(
+            "...",
+            "###",
+            "..#",
+            ".#.",
+            "###",
+        ),
         '0' to arrayOf(
             ".#.",
             "#.#",
@@ -356,6 +537,160 @@ object GlyphFont {
             ".",
             "#",
             ".",
+        ),
+        ';' to arrayOf(
+            ".",
+            "#",
+            ".",
+            "#",
+            "#",
+        ),
+        '\'' to arrayOf(
+            "#",
+            "#",
+            ".",
+            ".",
+            ".",
+        ),
+        '"' to arrayOf(
+            "#.#",
+            "#.#",
+            "...",
+            "...",
+            "...",
+        ),
+        '(' to arrayOf(
+            ".#",
+            "#.",
+            "#.",
+            "#.",
+            ".#",
+        ),
+        ')' to arrayOf(
+            "#.",
+            ".#",
+            ".#",
+            ".#",
+            "#.",
+        ),
+        '[' to arrayOf(
+            "##",
+            "#.",
+            "#.",
+            "#.",
+            "##",
+        ),
+        ']' to arrayOf(
+            "##",
+            ".#",
+            ".#",
+            ".#",
+            "##",
+        ),
+        '/' to arrayOf(
+            "..#",
+            "..#",
+            ".#.",
+            "#..",
+            "#..",
+        ),
+        '\\' to arrayOf(
+            "#..",
+            "#..",
+            ".#.",
+            "..#",
+            "..#",
+        ),
+        '_' to arrayOf(
+            "...",
+            "...",
+            "...",
+            "...",
+            "###",
+        ),
+        '=' to arrayOf(
+            "...",
+            "###",
+            "...",
+            "###",
+            "...",
+        ),
+        '+' to arrayOf(
+            "...",
+            ".#.",
+            "###",
+            ".#.",
+            "...",
+        ),
+        '*' to arrayOf(
+            "...",
+            "#.#",
+            ".#.",
+            "#.#",
+            "...",
+        ),
+        '<' to arrayOf(
+            "..#",
+            ".#.",
+            "#..",
+            ".#.",
+            "..#",
+        ),
+        '>' to arrayOf(
+            "#..",
+            ".#.",
+            "..#",
+            ".#.",
+            "#..",
+        ),
+        '^' to arrayOf(
+            ".#.",
+            "#.#",
+            "...",
+            "...",
+            "...",
+        ),
+        '~' to arrayOf(
+            "....",
+            ".#.#",
+            "#.#.",
+            "....",
+            "....",
+        ),
+        '@' to arrayOf(
+            ".###.",
+            "#...#",
+            "#.###",
+            "#....",
+            ".####",
+        ),
+        '#' to arrayOf(
+            ".#.#.",
+            "#####",
+            ".#.#.",
+            "#####",
+            ".#.#.",
+        ),
+        '$' to arrayOf(
+            ".##.",
+            "###.",
+            ".##.",
+            ".###",
+            ".##.",
+        ),
+        '%' to arrayOf(
+            "#..#",
+            "...#",
+            "..#.",
+            ".#..",
+            "#..#",
+        ),
+        '&' to arrayOf(
+            ".##.",
+            "#..#",
+            ".##.",
+            "#..#",
+            ".###",
         ),
     )
 }

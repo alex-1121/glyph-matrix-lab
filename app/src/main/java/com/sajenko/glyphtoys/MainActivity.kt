@@ -10,8 +10,11 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
-import android.text.InputFilter
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.View
 import android.widget.Button
 import android.widget.EditText
@@ -34,7 +37,13 @@ import com.sajenko.glyphtoys.toys.LiveGlyphFrame
 import com.sajenko.glyphtoys.toys.LiveGlyphMode
 import com.sajenko.glyphtoys.toys.LiveGlyphPreview
 import com.sajenko.glyphtoys.toys.LiveGlyphSource
+import com.sajenko.glyphtoys.toys.NTypeTextScroller
 import com.sajenko.glyphtoys.toys.PixelGrid
+import com.sajenko.glyphtoys.toys.RepositoryScrollingTextProvider
+import com.sajenko.glyphtoys.toys.ScrollDirection
+import com.sajenko.glyphtoys.toys.ScrollSpeed
+import com.sajenko.glyphtoys.toys.TextFrameScroller
+import com.sajenko.glyphtoys.toys.TextScroller
 import com.sajenko.glyphtoys.views.GlyphMatrixView
 import java.util.Calendar
 
@@ -256,7 +265,11 @@ class MainActivity : Activity(), LiveGlyphPreview.Listener {
         if (isEnabled && !currentText.isNullOrBlank()) {
             currentContainer.visibility = View.VISIBLE
             currentValue.text = currentText
-            val styleLabel = if (style == GlyphImageRepository.ScrollingStyleCompact) getString(R.string.scrolling_text_style_compact) else getString(R.string.scrolling_text_style_large)
+            val styleLabel = when (style) {
+                GlyphImageRepository.ScrollingStyleCompact -> getString(R.string.scrolling_text_style_compact)
+                GlyphImageRepository.ScrollingStyleMedium -> getString(R.string.scrolling_text_style_medium)
+                else -> getString(R.string.scrolling_text_style_large)
+            }
             desc.text = getString(R.string.scrolling_text_style_speed, styleLabel, speed)
         } else {
             currentContainer.visibility = View.GONE
@@ -270,48 +283,57 @@ class MainActivity : Activity(), LiveGlyphPreview.Listener {
     }
 
     private fun showScrollingTextDialog() {
-        val currentText = repository.getScrollingText() ?: ""
+        val currentMessages = repository.getScrollingTextMessages()
         val isEnabled = repository.isScrollingTextEnabled()
         val currentSpeed = repository.getScrollingTextSpeed()
         val currentStyle = repository.getScrollingTextStyle()
+        val currentDirection = repository.getScrollingTextDirection()
+        val currentPauseSeconds = (repository.getScrollingTextPauseMs() / 1_000L).toInt()
+        val currentRepeatCount = repository.getScrollingTextRepeatCount()
+        val currentHoldCentered = repository.isScrollingTextHoldCentered()
 
         val view = layoutInflater.inflate(R.layout.dialog_scrolling_text, null)
         val editScrollingText = view.findViewById<EditText>(R.id.editScrollingText)
+        val unsupportedCharacters = view.findViewById<TextView>(R.id.unsupportedCharacters)
+        val preview = view.findViewById<GlyphMatrixView>(R.id.scrollingTextPreview)
         val labelSpeed = view.findViewById<TextView>(R.id.labelSpeed)
         val speedSeekBar = view.findViewById<SeekBar>(R.id.speedSeekBar)
+        val pauseSeekBar = view.findViewById<SeekBar>(R.id.pauseSeekBar)
+        val repeatSeekBar = view.findViewById<SeekBar>(R.id.repeatSeekBar)
+        val labelPause = view.findViewById<TextView>(R.id.labelPause)
+        val labelRepeat = view.findViewById<TextView>(R.id.labelRepeat)
         val radioLarge = view.findViewById<RadioButton>(R.id.radioLarge)
+        val radioMedium = view.findViewById<RadioButton>(R.id.radioMedium)
         val radioCompact = view.findViewById<RadioButton>(R.id.radioCompact)
+        val radioLeft = view.findViewById<RadioButton>(R.id.radioLeft)
+        val radioRight = view.findViewById<RadioButton>(R.id.radioRight)
+        val radioScroll = view.findViewById<RadioButton>(R.id.radioScroll)
+        val radioHold = view.findViewById<RadioButton>(R.id.radioHold)
+        val previewHandler = Handler(Looper.getMainLooper())
 
-        editScrollingText.filters = arrayOf(scrollingTextInputFilter)
-        editScrollingText.setText(currentText)
+        editScrollingText.setText(currentMessages.joinToString("\n"))
         speedSeekBar.progress = currentSpeed
         labelSpeed.text = getString(R.string.scrolling_text_speed, currentSpeed)
+        pauseSeekBar.progress = currentPauseSeconds
+        repeatSeekBar.progress = currentRepeatCount
+        labelPause.text = getString(R.string.scrolling_text_pause, currentPauseSeconds)
+        labelRepeat.text = getString(
+            R.string.scrolling_text_repeat,
+            if (currentRepeatCount == 0) getString(R.string.scrolling_text_repeat_forever) else currentRepeatCount.toString(),
+        )
 
-        if (currentStyle == GlyphImageRepository.ScrollingStyleCompact) radioCompact.isChecked = true else radioLarge.isChecked = true
-
-        speedSeekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                labelSpeed.text = getString(R.string.scrolling_text_speed, progress)
-            }
-            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
-            override fun onStopTrackingTouch(seekBar: SeekBar?) {}
-        })
+        when (currentStyle) {
+            GlyphImageRepository.ScrollingStyleCompact -> radioCompact.isChecked = true
+            GlyphImageRepository.ScrollingStyleMedium -> radioMedium.isChecked = true
+            else -> radioLarge.isChecked = true
+        }
+        if (currentDirection == ScrollDirection.RIGHT) radioRight.isChecked = true else radioLeft.isChecked = true
+        if (currentHoldCentered) radioHold.isChecked = true else radioScroll.isChecked = true
 
         val builder = AlertDialog.Builder(this)
-        builder.setTitle(getString(R.string.scrolling_text_dialog_title))
-        builder.setView(view)
-
-        builder.setPositiveButton(getString(R.string.scrolling_text_btn_enable)) { _, _ ->
-            val text = editScrollingText.text.toString().trim()
-            if (text.isNotEmpty()) {
-                val speed = speedSeekBar.progress
-                val style = if (radioCompact.isChecked) GlyphImageRepository.ScrollingStyleCompact else GlyphImageRepository.ScrollingStyleLarge
-                repository.setScrollingText(text, enabled = true, speed = speed, style = style)
-                Toast.makeText(this, getString(R.string.toast_scrolling_text_enabled), Toast.LENGTH_SHORT).show()
-                rebuildGlyphList()
-                updateConfiguredPreview()
-            }
-        }
+            .setTitle(getString(R.string.scrolling_text_dialog_title))
+            .setView(view)
+            .setPositiveButton(getString(R.string.scrolling_text_btn_enable), null)
 
         if (isEnabled) {
             builder.setNeutralButton(getString(R.string.scrolling_text_btn_disable)) { _, _ ->
@@ -320,23 +342,173 @@ class MainActivity : Activity(), LiveGlyphPreview.Listener {
                     enabled = false,
                     speed = repository.getScrollingTextSpeed(),
                     style = repository.getScrollingTextStyle(),
+                    messages = repository.getScrollingTextMessages(),
+                    pauseMs = repository.getScrollingTextPauseMs(),
+                    repeatCount = repository.getScrollingTextRepeatCount(),
+                    direction = repository.getScrollingTextDirection(),
+                    holdCentered = repository.isScrollingTextHoldCentered(),
                 )
                 Toast.makeText(this, getString(R.string.toast_scrolling_text_disabled), Toast.LENGTH_SHORT).show()
                 rebuildGlyphList()
                 updateConfiguredPreview()
             }
         }
-        
-        builder.setNegativeButton(getString(R.string.btn_cancel), null)
 
-        builder.show()
+        builder.setNegativeButton(getString(R.string.btn_cancel), null)
+        val dialog = builder.create()
+        var previewScroller: TextFrameScroller? = null
+        var previewRunnable: Runnable? = null
+        var positiveButton: Button? = null
+
+        fun messagesFromInput(): List<String> =
+            editScrollingText.text.toString().lines().map(String::trim).filter(String::isNotEmpty)
+
+        fun selectedStyle(): String = when {
+            radioCompact.isChecked -> GlyphImageRepository.ScrollingStyleCompact
+            radioMedium.isChecked -> GlyphImageRepository.ScrollingStyleMedium
+            else -> GlyphImageRepository.ScrollingStyleLarge
+        }
+
+        fun selectedDirection(): ScrollDirection =
+            if (radioRight.isChecked) ScrollDirection.RIGHT else ScrollDirection.LEFT
+
+        fun updatePreview() {
+            previewRunnable?.let(previewHandler::removeCallbacks)
+            previewRunnable = null
+            val message = messagesFromInput().firstOrNull()
+            if (message.isNullOrEmpty()) {
+                previewScroller = null
+                preview.pixelGrid = PixelGrid()
+                return
+            }
+
+            val scroller = createScrollingTextScroller(message, selectedStyle(), selectedDirection())
+            previewScroller = scroller
+            if (radioHold.isChecked) {
+                val centered = scroller.centeredFrame()
+                if (centered != null) {
+                    preview.pixelGrid = centered
+                    return
+                }
+            }
+
+            val tick = object : Runnable {
+                override fun run() {
+                    val activeScroller = previewScroller ?: return
+                    preview.pixelGrid = activeScroller.nextFrame()
+                    if (activeScroller.hasFinishedCycle) activeScroller.reset()
+                    previewHandler.postDelayed(this, ScrollSpeed.tickDelayMs(speedSeekBar.progress))
+                }
+            }
+            previewRunnable = tick
+            tick.run()
+        }
+
+        fun updateValidation() {
+            val messages = messagesFromInput()
+            val unsupported: List<Char> = messages.flatMap { message ->
+                message.filter { character -> !GlyphFont.isSupported(character) }.toList()
+            }.distinct()
+            val holdInvalid = radioHold.isChecked && messages.any { message: String ->
+                createScrollingTextScroller(message, selectedStyle(), selectedDirection()).centeredFrame() == null
+            }
+            val warnings = mutableListOf<String>()
+            if (unsupported.isNotEmpty()) {
+                warnings.add(getString(R.string.scrolling_text_unsupported, unsupported.joinToString(" ")))
+            }
+            if (holdInvalid) warnings.add(getString(R.string.scrolling_text_hold_too_long))
+            unsupportedCharacters.text = warnings.joinToString("\n")
+            unsupportedCharacters.visibility = if (warnings.isEmpty()) View.GONE else View.VISIBLE
+            positiveButton?.isEnabled = messages.isNotEmpty() && warnings.isEmpty()
+            updatePreview()
+        }
+
+        dialog.setOnShowListener {
+            positiveButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+            positiveButton?.setOnClickListener {
+                val messages = messagesFromInput()
+                if (messages.isEmpty() || messages.any { message ->
+                        message.any { !GlyphFont.isSupported(it) } ||
+                            (radioHold.isChecked &&
+                                createScrollingTextScroller(message, selectedStyle(), selectedDirection()).centeredFrame() == null)
+                    }
+                ) return@setOnClickListener
+
+                repository.setScrollingText(
+                    text = messages.first(),
+                    enabled = true,
+                    speed = speedSeekBar.progress,
+                    style = selectedStyle(),
+                    messages = messages,
+                    pauseMs = pauseSeekBar.progress * 1_000L,
+                    repeatCount = repeatSeekBar.progress,
+                    direction = selectedDirection(),
+                    holdCentered = radioHold.isChecked,
+                )
+                Toast.makeText(this, getString(R.string.toast_scrolling_text_enabled), Toast.LENGTH_SHORT).show()
+                rebuildGlyphList()
+                updateConfiguredPreview()
+                dialog.dismiss()
+            }
+
+            val watcher = object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = updateValidation()
+                override fun afterTextChanged(s: Editable?) = Unit
+            }
+            editScrollingText.addTextChangedListener(watcher)
+            val refreshListener = { _: View -> updateValidation() }
+            listOf(radioLarge, radioMedium, radioCompact, radioLeft, radioRight, radioScroll, radioHold)
+                .forEach { it.setOnClickListener(refreshListener) }
+
+            speedSeekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                    labelSpeed.text = getString(R.string.scrolling_text_speed, progress)
+                    updatePreview()
+                }
+                override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+                override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+            })
+            pauseSeekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                    labelPause.text = getString(R.string.scrolling_text_pause, progress)
+                }
+                override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+                override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+            })
+            repeatSeekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                    labelRepeat.text = getString(
+                        R.string.scrolling_text_repeat,
+                        if (progress == 0) getString(R.string.scrolling_text_repeat_forever) else progress.toString(),
+                    )
+                }
+                override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+                override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+            })
+            updateValidation()
+        }
+        dialog.setOnDismissListener {
+            previewRunnable?.let(previewHandler::removeCallbacks)
+            previewScroller = null
+        }
+        dialog.show()
     }
 
-    /** Uppercases input and drops characters Compact can't draw, so both styles show the same text. */
-    private val scrollingTextInputFilter = InputFilter { source, start, end, _, _, _ ->
-        val typed = source.subSequence(start, end).toString()
-        val filtered = typed.uppercase().filter(GlyphFont::isSupported)
-        if (filtered == typed) null else filtered
+    private fun createScrollingTextScroller(
+        text: String,
+        style: String,
+        direction: ScrollDirection,
+    ): TextFrameScroller = when (style) {
+        GlyphImageRepository.ScrollingStyleLarge ->
+            NTypeTextScroller.createOrNull(text, direction = direction) ?: TextScroller(text, direction)
+        GlyphImageRepository.ScrollingStyleMedium ->
+            NTypeTextScroller.createOrNull(
+                text,
+                fontSize = RepositoryScrollingTextProvider.MEDIUM_FONT_SIZE,
+                direction = direction,
+            ) ?: TextScroller(text, direction)
+        else -> TextScroller(text, direction)
     }
 
     private fun addCreateNewItem() {

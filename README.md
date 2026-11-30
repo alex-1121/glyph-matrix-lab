@@ -24,6 +24,10 @@ Switching between functions happens automatically. Digital Clock can be replaced
 
 <img width="448" height="853" alt="clock_live_preview" src="https://github.com/user-attachments/assets/d0734eef-a455-481f-a811-cd35d123ccd4" />
 
+### Scrolling Text
+
+Enter one or more messages (one per line) and preview them on a 13×13 Glyph Matrix in the setup dialog. Messages scroll in the selected direction, pause between passes, and rotate in order. The pause displays the normal idle image or clock. Choose Large, Medium, or Compact text, or use centered hold for messages that fit on the matrix. Unsupported characters are called out instead of being silently removed.
+
 ### Display Modes - Idle Only and Always On
   - **Idle Only**: shown by the multi-function toy when the phone is idle
   - **Always On**: shown by the static image toy at all times
@@ -46,10 +50,11 @@ A multimode always-on display Glyph Toy with automatic mode switching:
 |----------|------|-------------|
 | 1 | **Call** | Phone icon during active calls |
 | 2 | **Equalizer** | Audio-reactive bars using real-time waveform data |
-| 3 | **Custom Idle** | Selected custom image when configured as Idle Only |
-| 4 | **Clock** | 4x5 pixel digits showing HH:MM |
+| 3 | **Scrolling Text** | Configured messages while a pass is active; the idle image or clock returns during pauses |
+| 4 | **Custom Idle** | Selected custom image when configured as Idle Only |
+| 5 | **Clock** | 4x5 pixel digits showing HH:MM |
 
-Select **Matrix Lab: Multi function** in AOD Glyph Toy settings when using an image with **Idle Only** mode. Calls and music override the custom image; otherwise it replaces the clock.
+Select **Matrix Lab: Multi function** in AOD Glyph Toy settings when using an image with **Idle Only** mode. Calls and music override scrolling text; scrolling text overrides the custom idle image and clock only while a message is active.
 
 ### Matrix Lab: Static image (StaticImageToyService)
 
@@ -118,6 +123,8 @@ CompositeToyService
             ├── FrameBuilders
             ├── EqualizerProcessor
             ├── RepositoryCustomGlyphProvider
+            ├── RepositoryScrollingTextProvider
+            ├── ScrollCycle / ScrollPlaylist
             └── PixelGrid
                     └── GlyphDisplayAdapter
 
@@ -153,9 +160,18 @@ image_<id>_updated = 1714000000
 active_selection_id = "id1"
 active_selection_mode = "IDLE_ONLY"   # or "ALWAYS_ON"
 active_selection_updated = 1714000000
+scrolling_text_content = "Hello"      # legacy/current first-message value
+scrolling_text_enabled = true
+scrolling_text_speed_px_s = 20
+scrolling_text_style = "LARGE"        # LARGE, MEDIUM, or COMPACT
+scrolling_text_messages = "Hello\nWorld" # ordered playlist; legacy content is used if absent
+scrolling_text_pause_ms = 2000        # 1000..30000; default 2000
+scrolling_text_repeat_count = 0       # total playlist rounds; 0 means forever
+scrolling_text_direction = "LEFT"     # LEFT or RIGHT; default LEFT
+scrolling_text_hold_centered = false  # only enabled when every message fits
 ```
 
-Deleting the active image clears the active selection.
+Existing `scrolling_text_content` values remain the first playlist message when no message list has been saved. Deleting the active image clears the active selection.
 
 ## Permissions
 
