@@ -6,6 +6,9 @@ import com.sajenko.glyphtoys.models.CustomGlyphImage
 import com.sajenko.glyphtoys.models.DisplayPriority
 import com.sajenko.glyphtoys.toys.ScrollSpeed
 import com.sajenko.glyphtoys.toys.ScrollDirection
+import com.sajenko.glyphtoys.toys.RepositoryScrollingTextProvider
+import com.sajenko.glyphtoys.toys.PixelGrid
+import com.sajenko.glyphtoys.toys.TextScroller
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -133,6 +136,49 @@ class GlyphImageRepositoryTest {
     }
 
     @Test
+    fun `scrolling provider resumes after each pause when repeats are unlimited`() {
+        repository.setScrollingText(
+            text = "A",
+            enabled = true,
+            style = GlyphImageRepository.ScrollingStyleCompact,
+            pauseMs = 1_000L,
+            repeatCount = 0,
+        )
+        val provider = RepositoryScrollingTextProvider(repository)
+        provider.refresh()
+
+        repeat(TextScroller.DISPLAY_SIZE + 3 + 1) { provider.nextScrollFrame() }
+
+        assertEquals(false, provider.isScrollingTextActive())
+        assertEquals(true, provider.isCyclePauseActive())
+        assertEquals(true, provider.hasPendingCycle())
+
+        provider.resumeAfterCyclePause()
+
+        assertEquals(true, provider.isScrollingTextActive())
+        assertEquals(false, provider.isCyclePauseActive())
+        assertEquals(true, provider.currentFrame().isBlank())
+    }
+
+    @Test
+    fun `finite repeat limit ends on idle display rather than scheduling another pause`() {
+        repository.setScrollingText(
+            text = "A",
+            enabled = true,
+            style = GlyphImageRepository.ScrollingStyleCompact,
+            repeatCount = 1,
+        )
+        val provider = RepositoryScrollingTextProvider(repository)
+        provider.refresh()
+
+        repeat(TextScroller.DISPLAY_SIZE + 3 + 1) { provider.nextScrollFrame() }
+
+        assertEquals(false, provider.isScrollingTextActive())
+        assertEquals(false, provider.isCyclePauseActive())
+        assertEquals(false, provider.hasPendingCycle())
+    }
+
+    @Test
     fun `scrolling text speed defaults to 20 px per second`() {
         assertEquals(ScrollSpeed.DEFAULT_PX_PER_SEC, repository.getScrollingTextSpeed())
         assertEquals(20, repository.getScrollingTextSpeed())
@@ -163,6 +209,9 @@ class GlyphImageRepositoryTest {
             updatedAt = 1L,
         )
     }
+
+    private fun PixelGrid.isBlank(): Boolean =
+        (0 until size).all { x -> (0 until size).none { y -> get(x, y) } }
 }
 
 private class FakeSharedPreferences : SharedPreferences {

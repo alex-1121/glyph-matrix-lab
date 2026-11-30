@@ -66,6 +66,14 @@ open class CompositeToyService : GlyphToyBase("CompositeToy") {
 
             controller?.renderScrollingTextFrame()
             if (!provider.isScrollingTextActive()) {
+                if (provider.isCyclePauseActive()) {
+                    Log.i(
+                        TAG,
+                        "Scrolling text pass complete; pausing for ${provider.getCyclePauseDelayMs()}ms",
+                    )
+                } else {
+                    Log.i(TAG, "Scrolling text repeat limit reached; returning to idle display")
+                }
                 renderCurrentState(force = true)
             }
             syncScrollTextTick()
@@ -76,9 +84,13 @@ open class CompositeToyService : GlyphToyBase("CompositeToy") {
         override fun run() {
             scrollPauseScheduled = false
             val provider = scrollingTextProvider ?: return
-            if (!provider.isCyclePauseActive()) return
+            if (!provider.isCyclePauseActive()) {
+                syncScrollTextTick()
+                return
+            }
 
             provider.resumeAfterCyclePause()
+            Log.i(TAG, "Scrolling text cycle pause ended; resuming playlist")
             renderCurrentState(force = true)
             syncScrollTextTick()
         }
