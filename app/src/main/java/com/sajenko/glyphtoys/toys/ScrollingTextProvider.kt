@@ -122,7 +122,12 @@ class RepositoryScrollingTextProvider(
             GlyphImageRepository.ScrollingStyleLarge ->
                 NTypeTextScroller.createOrNull(text, direction = scrollDirection) ?: TextScroller(text, scrollDirection)
             GlyphImageRepository.ScrollingStyleMedium ->
-                NTypeTextScroller.createOrNull(text, fontSize = MEDIUM_FONT_SIZE, direction = scrollDirection)
+                NTypeTextScroller.createOrNull(
+                    text,
+                    fontSize = MEDIUM_FONT_SIZE,
+                    direction = scrollDirection,
+                    maxTextHeight = MEDIUM_FONT_MAX_HEIGHT_PX,
+                )
                     ?: TextScroller(text, scrollDirection)
             else -> TextScroller(text, scrollDirection)
         }
@@ -149,5 +154,6 @@ class RepositoryScrollingTextProvider(
 
     companion object {
         const val MEDIUM_FONT_SIZE = 12f
+        const val MEDIUM_FONT_MAX_HEIGHT_PX = 9
     }
 }

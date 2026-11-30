@@ -507,6 +507,7 @@ class MainActivity : Activity(), LiveGlyphPreview.Listener {
                 text,
                 fontSize = RepositoryScrollingTextProvider.MEDIUM_FONT_SIZE,
                 direction = direction,
+                maxTextHeight = RepositoryScrollingTextProvider.MEDIUM_FONT_MAX_HEIGHT_PX,
             ) ?: TextScroller(text, direction)
         else -> TextScroller(text, direction)
     }

@@ -127,22 +127,28 @@
 
             <RadioButton
                 android:id="@+id/radioLarge"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
                 android:text="@string/scrolling_text_style_large"
                 android:textColor="@color/white" />
 
             <RadioButton
                 android:id="@+id/radioMedium"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
                 android:text="@string/scrolling_text_style_medium"
                 android:textColor="@color/white" />
 
             <RadioButton
                 android:id="@+id/radioCompact"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
                 android:text="@string/scrolling_text_style_compact"
                 android:textColor="@color/white" />
 

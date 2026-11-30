@@ -8,7 +8,7 @@ package com.sajenko.glyphtoys.toys
  * advances the shared [ScrollCycle] by one pixel column: the text enters from the
  * right edge, leaves on the left, a blank frame is shown, then it wraps.
  *
- * The text is vertically centred on the 13-row display.
+ * The visible glyph bounds are vertically centred on the 13-row display.
  */
 class TextScroller(
     text: String,
@@ -23,9 +23,7 @@ class TextScroller(
         direction = direction,
     )
 
-    // Vertical offset: centre the 5-row font in the 13-row display
-    // Top padding = (13 - 5) / 2 = 4
-    private val rowOffset: Int = (DISPLAY_SIZE - GlyphFont.CHAR_HEIGHT) / 2
+    private val rowOffset: Int = centeredRowOffset(bitmap)
 
     override val hasFinishedCycle: Boolean
         get() = cycle.hasFinishedCycle
@@ -58,6 +56,15 @@ class TextScroller(
             }
         }
         return grid
+    }
+
+    private fun centeredRowOffset(bitmap: Array<BooleanArray>): Int {
+        val litRows = bitmap.indices.filter { row -> bitmap[row].any { it } }
+        if (litRows.isEmpty()) return (DISPLAY_SIZE - GlyphFont.CHAR_HEIGHT) / 2
+
+        val top = litRows.first()
+        val inkHeight = litRows.last() - top + 1
+        return (DISPLAY_SIZE - inkHeight) / 2 - top
     }
 
     override fun reset() = cycle.reset()

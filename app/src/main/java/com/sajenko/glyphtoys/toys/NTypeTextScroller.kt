@@ -1,5 +1,6 @@
 package com.sajenko.glyphtoys.toys
 
+import android.graphics.Paint
 import android.graphics.Typeface
 import android.util.Log
 import com.nothing.ketchum.GlyphMatrixNTypeUtils
@@ -55,6 +56,8 @@ class NTypeTextScroller private constructor(
         private const val TAG = "NTypeTextScroller"
         private const val FONT_NAME = "NType82-Regular"
         private const val LETTER_SPACING = 0f
+        private const val FONT_VERTICAL_PADDING_PX = 1
+        private const val DEFAULT_MAX_TEXT_HEIGHT = 12
         private const val MAX_PIXEL_VALUE = 2047
 
         /** Returns a scroller, or `null` if NType can't render [text] on this device. */
@@ -62,18 +65,38 @@ class NTypeTextScroller private constructor(
             text: String,
             fontSize: Float = 16f,
             direction: ScrollDirection = ScrollDirection.LEFT,
+            maxTextHeight: Int = DEFAULT_MAX_TEXT_HEIGHT,
         ): TextFrameScroller? = try {
             if (text.isBlank() || !GlyphMatrixNTypeUtils.isNTypeSupport(text)) {
                 Log.w(TAG, "NType does not support text; falling back")
                 null
             } else {
                 val size = PixelGrid().size
+                val typeface = Typeface.create(FONT_NAME, Typeface.NORMAL)
+                val metricsPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    this.typeface = typeface
+                    textSize = fontSize
+                }
+                val initialMetrics = metricsPaint.fontMetrics
+                val fittedFontSize = NTypeFontLayout.fitSizeToHeight(
+                    requestedSize = fontSize,
+                    ascent = initialMetrics.ascent,
+                    descent = initialMetrics.descent,
+                    maxHeight = minOf(maxTextHeight, size - FONT_VERTICAL_PADDING_PX * 2),
+                )
+                metricsPaint.textSize = fittedFontSize
+                val fittedMetrics = metricsPaint.fontMetrics
+                val verticalOffset = NTypeFontLayout.centeredYOffset(
+                    viewHeight = size,
+                    ascent = fittedMetrics.ascent,
+                    descent = fittedMetrics.descent,
+                )
                 val defaults = Font.getDefaultFont(size).options
                 val font = Font(
                     FONT_NAME,
-                    Typeface.create(FONT_NAME, Typeface.NORMAL),
-                    fontSize,
-                    defaults.copy(letterSpacing = LETTER_SPACING),
+                    typeface,
+                    fittedFontSize,
+                    defaults.copy(letterSpacing = LETTER_SPACING, yOffset = verticalOffset),
                 )
                 val window = TextWindow(size, size, MAX_PIXEL_VALUE, ViewPort(0, 0, size, size))
                 NTypeTextScroller(Text(text, TextDirection.LEFT_TO_RIGHT, font, 0), window, direction)

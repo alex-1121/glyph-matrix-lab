@@ -71,6 +71,20 @@ class TextScrollerTest {
     }
 
     @Test
+    fun `lowercase descenders and punctuation are centered by visible pixel bounds`() {
+        listOf("y", "g", "j", ",").forEach { value ->
+            val frame = TextScroller(value).centeredFrame()!!
+            val litRows = (0 until frame.size).filter { row ->
+                (0 until frame.size).any { col -> frame.get(col, row) }
+            }
+
+            assertTrue("$value should have visible pixels", litRows.isNotEmpty())
+            assertTrue("$value should be vertically centered", (litRows.first() + litRows.last()) / 2f in 5.5f..6.5f)
+            assertTrue("$value should not be clipped", litRows.last() < frame.size - 1)
+        }
+    }
+
+    @Test
     fun `rightward text enters from the left edge`() {
         val scroller = TextScroller("HI", ScrollDirection.RIGHT)
 
