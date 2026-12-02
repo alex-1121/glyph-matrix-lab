@@ -13,6 +13,7 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:labelFor="@id/editScrollingText"
             android:text="@string/scrolling_text_dialog_hint"
             android:textColor="@color/text_secondary"
             android:textSize="14sp"
@@ -27,6 +28,7 @@
             android:textColor="@color/white"
             android:textSize="16sp"
             android:inputType="textMultiLine|textCapSentences"
+            android:importantForAutofill="no"
             android:minLines="2"
             android:maxLines="4"
             android:gravity="top|start" />

@@ -96,7 +96,10 @@
     <string name="scrolling_text_preview">Live Glyph preview</string>
     <string name="scrolling_text_unsupported">Unsupported glyph character(s): %1$s</string>
     <string name="scrolling_text_hold_too_long">Centered hold only works when every message fits on the 13-pixel display.</string>
-    <string name="scrolling_text_pause">Pause between messages: %1$d sec</string>
+    <plurals name="scrolling_text_pause">
+        <item quantity="one">Pause between messages: %d second</item>
+        <item quantity="other">Pause between messages: %d seconds</item>
+    </plurals>
     <string name="scrolling_text_repeat">Complete playlist rounds: %1$s</string>
     <string name="scrolling_text_repeat_forever">Forever</string>
     <string name="scrolling_text_direction">Scroll Direction</string>

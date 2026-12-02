@@ -316,7 +316,11 @@ class MainActivity : Activity(), LiveGlyphPreview.Listener {
         labelSpeed.text = getString(R.string.scrolling_text_speed, currentSpeed)
         pauseSeekBar.progress = currentPauseSeconds
         repeatSeekBar.progress = currentRepeatCount
-        labelPause.text = getString(R.string.scrolling_text_pause, currentPauseSeconds)
+        labelPause.text = resources.getQuantityString(
+            R.plurals.scrolling_text_pause,
+            currentPauseSeconds,
+            currentPauseSeconds,
+        )
         labelRepeat.text = getString(
             R.string.scrolling_text_repeat,
             if (currentRepeatCount == 0) getString(R.string.scrolling_text_repeat_forever) else currentRepeatCount.toString(),
@@ -471,7 +475,11 @@ class MainActivity : Activity(), LiveGlyphPreview.Listener {
             })
             pauseSeekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                    labelPause.text = getString(R.string.scrolling_text_pause, progress)
+                    labelPause.text = resources.getQuantityString(
+                        R.plurals.scrolling_text_pause,
+                        progress,
+                        progress,
+                    )
                 }
                 override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
                 override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit

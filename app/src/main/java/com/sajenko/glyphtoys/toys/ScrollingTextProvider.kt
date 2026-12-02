@@ -53,7 +53,6 @@ class RepositoryScrollingTextProvider(
     @Volatile private var holdCentered = false
     @Volatile private var scrollingStyle = GlyphImageRepository.ScrollingStyleLarge
 
-    /** Reload text, style, timing and enabled state from the repository. */
     fun refresh() {
         messages = repository.getScrollingTextMessages()
         enabled = repository.isScrollingTextEnabled() && messages.isNotEmpty()
