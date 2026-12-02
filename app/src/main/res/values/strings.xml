@@ -78,7 +78,7 @@
     <string name="scrolling_text_card_name">Scrolling Text</string>
     <string name="scrolling_text_card_desc">Scroll custom text across the Glyph Matrix when idle</string>
     <string name="scrolling_text_dialog_title">Set Scrolling Text</string>
-    <string name="scrolling_text_dialog_hint">Enter your message (A–Z, 0–9, ! ? . , - :)</string>
+    <string name="scrolling_text_dialog_hint">Enter one message per line. Unsupported glyph characters are kept and called out below.</string>
     <string name="scrolling_text_btn_enable">Enable &amp; Set Text</string>
     <string name="scrolling_text_btn_disable">Disable Scrolling Text</string>
     <string name="scrolling_text_active_badge">Active</string>
@@ -91,5 +91,21 @@
     <string name="scrolling_text_speed">Speed: %1$d px/s</string>
     <string name="scrolling_text_style">Text Size</string>
     <string name="scrolling_text_style_large">Large</string>
+    <string name="scrolling_text_style_medium">Medium</string>
     <string name="scrolling_text_style_compact">Compact</string>
+    <string name="scrolling_text_preview">Live Glyph preview</string>
+    <string name="scrolling_text_unsupported">Unsupported glyph character(s): %1$s</string>
+    <string name="scrolling_text_hold_too_long">Centered hold only works when every message fits on the 13-pixel display.</string>
+    <plurals name="scrolling_text_pause">
+        <item quantity="one">Pause between messages: %d second</item>
+        <item quantity="other">Pause between messages: %d seconds</item>
+    </plurals>
+    <string name="scrolling_text_repeat">Complete playlist rounds: %1$s</string>
+    <string name="scrolling_text_repeat_forever">Forever</string>
+    <string name="scrolling_text_direction">Scroll Direction</string>
+    <string name="scrolling_text_direction_left">Left</string>
+    <string name="scrolling_text_direction_right">Right</string>
+    <string name="scrolling_text_playback_mode">Display Mode</string>
+    <string name="scrolling_text_mode_scroll">Scroll</string>
+    <string name="scrolling_text_mode_hold">Centered hold</string>
 </resources>

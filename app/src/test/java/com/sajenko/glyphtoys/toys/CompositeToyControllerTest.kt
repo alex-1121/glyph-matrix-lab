@@ -238,6 +238,20 @@ class CompositeToyControllerTest {
     }
 
     @Test
+    fun `scrolling text pause falls back to custom idle then clock`() {
+        fakeCustomGlyphProvider.grid = PixelGrid().apply { set(6, 6) }
+        fakeScrollingText.active = true
+        controller.render(force = true)
+
+        fakeScrollingText.active = false
+        assertEquals(DisplayMode.CUSTOM_IDLE, controller.currentMode())
+        assertEquals(RenderResult.Rendered, controller.render())
+
+        fakeCustomGlyphProvider.grid = null
+        assertEquals(DisplayMode.CLOCK, controller.currentMode())
+    }
+
+    @Test
     fun `call and media take precedence over scrolling text`() {
         fakeScrollingText.active = true
 
@@ -272,12 +286,16 @@ class CompositeToyControllerTest {
         private val frame = PixelGrid().apply { set(0, 0) }
 
         override fun isScrollingTextActive(): Boolean = active
+        override fun isCyclePauseActive(): Boolean = false
+        override fun hasPendingCycle(): Boolean = active
         override fun currentFrame(): PixelGrid = frame
         override fun nextScrollFrame(): PixelGrid {
             advances++
             return frame
         }
         override fun getScrollDelayMs(): Long = 50L
+        override fun getCyclePauseDelayMs(): Long = 2_000L
+        override fun resumeAfterCyclePause() = Unit
         override fun reset() = Unit
     }
 

@@ -7,7 +7,7 @@ import org.junit.Test
 
 class NTypeTextScrollerTest {
     @Test
-    fun `gridFromViewPortData maps row-major SDK values onto the 4095 hardware scale`() {
+    fun `gridFromViewPortData makes every nonzero SDK pixel fully bright`() {
         val data = IntArray(169)
         data[0] = 2047
         data[14] = 1152 // x=1, y=1, mid-level anti-aliased edge
@@ -15,9 +15,9 @@ class NTypeTextScrollerTest {
 
         val grid = NTypeTextScroller.gridFromViewPortData(data)
 
-        assertEquals(127, grid.brightness(0, 0))
-        assertEquals(72, grid.brightness(1, 1))
-        assertEquals(18, grid.brightness(12, 12))
+        assertEquals(PixelGrid.MAX_BRIGHTNESS, grid.brightness(0, 0))
+        assertEquals(PixelGrid.MAX_BRIGHTNESS, grid.brightness(1, 1))
+        assertEquals(PixelGrid.MAX_BRIGHTNESS, grid.brightness(12, 12))
         assertFalse(grid.get(1, 0))
         assertEquals(3, (0 until 13).sumOf { y -> (0 until 13).count { x -> grid.get(x, y) } })
     }
@@ -27,7 +27,7 @@ class NTypeTextScrollerTest {
         val grid = NTypeTextScroller.gridFromViewPortData(intArrayOf(0, 1))
 
         assertTrue(grid.get(1, 0))
-        assertEquals(1, grid.brightness(1, 0))
+        assertEquals(PixelGrid.MAX_BRIGHTNESS, grid.brightness(1, 0))
         assertFalse(grid.get(0, 0))
     }
 }

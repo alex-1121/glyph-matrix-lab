@@ -5,6 +5,10 @@ import com.sajenko.glyphtoys.models.ActiveGlyphSelection
 import com.sajenko.glyphtoys.models.CustomGlyphImage
 import com.sajenko.glyphtoys.models.DisplayPriority
 import com.sajenko.glyphtoys.toys.ScrollSpeed
+import com.sajenko.glyphtoys.toys.ScrollDirection
+import com.sajenko.glyphtoys.toys.RepositoryScrollingTextProvider
+import com.sajenko.glyphtoys.toys.PixelGrid
+import com.sajenko.glyphtoys.toys.TextScroller
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -81,6 +85,100 @@ class GlyphImageRepositoryTest {
     }
 
     @Test
+    fun `scrolling text additional settings have backward compatible defaults`() {
+        assertEquals(emptyList<String>(), repository.getScrollingTextMessages())
+        assertEquals(2_000L, repository.getScrollingTextPauseMs())
+        assertEquals(0, repository.getScrollingTextRepeatCount())
+        assertEquals(ScrollDirection.LEFT, repository.getScrollingTextDirection())
+        assertEquals(false, repository.isScrollingTextHoldCentered())
+    }
+
+    @Test
+    fun `legacy single text migrates as the first playlist entry`() {
+        prefs.edit().putString(GlyphImageRepository.KeyScrollingText, "HELLO").apply()
+
+        assertEquals(listOf("HELLO"), repository.getScrollingTextMessages())
+    }
+
+    @Test
+    fun `scrolling text playlist and new settings round trip`() {
+        repository.setScrollingText(
+            text = "hello",
+            enabled = true,
+            style = GlyphImageRepository.ScrollingStyleMedium,
+            messages = listOf("hello", "world"),
+            pauseMs = 5_000L,
+            repeatCount = 4,
+            direction = ScrollDirection.RIGHT,
+            holdCentered = true,
+        )
+
+        assertEquals(listOf("hello", "world"), repository.getScrollingTextMessages())
+        assertEquals("hello", repository.getScrollingText())
+        assertEquals(GlyphImageRepository.ScrollingStyleMedium, repository.getScrollingTextStyle())
+        assertEquals(5_000L, repository.getScrollingTextPauseMs())
+        assertEquals(4, repository.getScrollingTextRepeatCount())
+        assertEquals(ScrollDirection.RIGHT, repository.getScrollingTextDirection())
+        assertEquals(true, repository.isScrollingTextHoldCentered())
+    }
+
+    @Test
+    fun `pause and repeat settings are clamped to supported ranges`() {
+        repository.setScrollingText(
+            text = "HI",
+            enabled = true,
+            pauseMs = 0L,
+            repeatCount = 100,
+        )
+
+        assertEquals(GlyphImageRepository.MIN_CYCLE_PAUSE_MS, repository.getScrollingTextPauseMs())
+        assertEquals(GlyphImageRepository.MAX_REPEAT_COUNT, repository.getScrollingTextRepeatCount())
+    }
+
+    @Test
+    fun `scrolling provider resumes after each pause when repeats are unlimited`() {
+        repository.setScrollingText(
+            text = "A",
+            enabled = true,
+            style = GlyphImageRepository.ScrollingStyleCompact,
+            pauseMs = 1_000L,
+            repeatCount = 0,
+        )
+        val provider = RepositoryScrollingTextProvider(repository)
+        provider.refresh()
+
+        repeat(TextScroller.DISPLAY_SIZE + 3 + 1) { provider.nextScrollFrame() }
+
+        assertEquals(false, provider.isScrollingTextActive())
+        assertEquals(true, provider.isCyclePauseActive())
+        assertEquals(true, provider.hasPendingCycle())
+
+        provider.resumeAfterCyclePause()
+
+        assertEquals(true, provider.isScrollingTextActive())
+        assertEquals(false, provider.isCyclePauseActive())
+        assertEquals(true, provider.currentFrame().isBlank())
+    }
+
+    @Test
+    fun `finite repeat limit ends on idle display rather than scheduling another pause`() {
+        repository.setScrollingText(
+            text = "A",
+            enabled = true,
+            style = GlyphImageRepository.ScrollingStyleCompact,
+            repeatCount = 1,
+        )
+        val provider = RepositoryScrollingTextProvider(repository)
+        provider.refresh()
+
+        repeat(TextScroller.DISPLAY_SIZE + 3 + 1) { provider.nextScrollFrame() }
+
+        assertEquals(false, provider.isScrollingTextActive())
+        assertEquals(false, provider.isCyclePauseActive())
+        assertEquals(false, provider.hasPendingCycle())
+    }
+
+    @Test
     fun `scrolling text speed defaults to 20 px per second`() {
         assertEquals(ScrollSpeed.DEFAULT_PX_PER_SEC, repository.getScrollingTextSpeed())
         assertEquals(20, repository.getScrollingTextSpeed())
@@ -111,6 +209,9 @@ class GlyphImageRepositoryTest {
             updatedAt = 1L,
         )
     }
+
+    private fun PixelGrid.isBlank(): Boolean =
+        (0 until size).all { x -> (0 until size).none { y -> get(x, y) } }
 }
 
 private class FakeSharedPreferences : SharedPreferences {
